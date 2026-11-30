@@ -1,18 +1,18 @@
 {
- "run_at_utc": "2026-11-27T06:41:32+00:00",
- "screen_date": "2026-11-27",
+ "run_at_utc": "2026-11-30T06:43:19+00:00",
+ "screen_date": "2026-11-30",
  "dart_corps_with_stock_code": 3944,
  "with_prices": 2588,
  "liquid_candidates": 765,
  "with_8q_financials": 668,
  "universe": 525,
- "passed": 24,
+ "passed": 25,
  "lanes": {
   "G": 12,
-  "C": 12
+  "C": 13
  },
- "new": 0,
- "exits": 1,
+ "new": 1,
+ "exits": 0,
  "listed_now": 2594,
  "prices": {
   "requested": 2594,
@@ -23,25 +23,26 @@
   "yahoo_fallback_ok": 0,
   "received": 2588
  },
- "dart_calls": 72,
+ "dart_calls": 51,
  "dart_budget_hit": null,
  "mail": "sent",
- "date": "2026-11-27",
+ "date": "2026-11-30",
  "yahoo": {
-  "tickers": 24,
+  "tickers": 25,
   "errors": {},
   "still_missing": [
    "218410.KQ",
    "089890.KQ",
    "098120.KQ",
    "219130.KQ",
+   "039200.KQ",
    "085910.KQ",
    "030520.KQ"
   ],
   "filled_short_pct_float": 0,
   "filled_pe_ttm": 0,
   "filled_pe_fwd": 14,
-  "filled_peg": 16,
+  "filled_peg": 17,
   "filled_sector": 18,
   "filled_industry": 18
  }
