@@ -1,18 +1,18 @@
 {
- "run_at_utc": "2026-12-02T03:42:26+00:00",
- "screen_date": "2026-12-02",
+ "run_at_utc": "2026-12-03T06:42:35+00:00",
+ "screen_date": "2026-12-03",
  "dart_corps_with_stock_code": 3945,
  "with_prices": 2589,
- "liquid_candidates": 769,
- "with_8q_financials": 671,
- "universe": 527,
- "passed": 27,
+ "liquid_candidates": 784,
+ "with_8q_financials": 681,
+ "universe": 532,
+ "passed": 26,
  "lanes": {
   "G": 13,
-  "C": 14
+  "C": 13
  },
- "new": 2,
- "exits": 0,
+ "new": 0,
+ "exits": 1,
  "listed_now": 2595,
  "prices": {
   "requested": 2595,
@@ -23,28 +23,28 @@
   "yahoo_fallback_ok": 0,
   "received": 2589
  },
- "dart_calls": 77,
+ "dart_calls": 127,
  "dart_budget_hit": null,
  "mail": "sent",
- "date": "2026-12-02",
+ "date": "2026-12-03",
  "yahoo": {
-  "tickers": 27,
+  "tickers": 26,
   "errors": {},
   "still_missing": [
    "218410.KQ",
    "089890.KQ",
    "098120.KQ",
+   "073490.KQ",
    "219130.KQ",
    "039200.KQ",
-   "073490.KQ",
    "030520.KQ",
    "085910.KQ"
   ],
   "filled_short_pct_float": 0,
   "filled_pe_ttm": 0,
-  "filled_pe_fwd": 14,
-  "filled_peg": 18,
-  "filled_sector": 19,
-  "filled_industry": 19
+  "filled_pe_fwd": 13,
+  "filled_peg": 17,
+  "filled_sector": 18,
+  "filled_industry": 18
  }
 }
