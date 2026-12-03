@@ -1,38 +1,38 @@
 {
- "run_at_utc": "2026-12-02T16:50:32+00:00",
- "screen_date": "2026-12-02",
+ "run_at_utc": "2026-12-03T21:05:16+00:00",
+ "screen_date": "2026-12-03",
  "max_companies": null,
- "targets": 6010,
+ "targets": 6011,
  "refreshed": {
-  "new": 0,
-  "recent_filers": 20,
-  "stale": 0
+  "new": 4,
+  "recent_filers": 38,
+  "stale": 600
  },
- "with_financials": 6010,
- "with_prices": 2139,
- "universe": 1389,
- "passed": 97,
+ "with_financials": 6011,
+ "with_prices": 2133,
+ "universe": 1393,
+ "passed": 101,
  "lanes": {
   "G": 14,
-  "C": 17,
-  "T": 49,
-  "R": 17
+  "C": 19,
+  "T": 50,
+  "R": 18
  },
  "priority": 11,
- "new": 1,
- "exits": 3,
- "date": "2026-12-02",
+ "new": 5,
+ "exits": 1,
+ "date": "2026-12-03",
  "mail": "sent",
  "yahoo": {
-  "tickers": 97,
+  "tickers": 101,
   "errors": {},
   "still_missing": [],
-  "filled_short_pct_float": 97,
-  "filled_pe_ttm": 83,
-  "filled_pe_fwd": 95,
-  "filled_peg": 75,
-  "filled_sector": 97,
-  "filled_industry": 97
+  "filled_short_pct_float": 101,
+  "filled_pe_ttm": 87,
+  "filled_pe_fwd": 99,
+  "filled_peg": 79,
+  "filled_sector": 101,
+  "filled_industry": 101
  },
- "sec_requests": 26
+ "sec_requests": 650
 }
