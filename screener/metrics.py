@@ -116,18 +116,31 @@ def compute(series):
     drops = [1 - b / a for a, b in zip(ann, ann[1:]) if a and a > 0 and b is not None]
     m["rev_max_decline"] = max([0.0] + drops) if drops else None
 
+    # 긴 이력(최대 5개 회계연도, 여러 10-K): 최근 10-K 3개 연도보다 앞선 사이클 바닥을 잡는다 (2026-12-04)
+    long_rev = series.get("annual_revenue_long") or []
+    lv = [v for _, v in long_rev]
+    ldrops = [1 - b / a for a, b in zip(lv, lv[1:]) if a and a > 0 and b is not None]
+    m["rev_max_decline_long"] = max([0.0] + ldrops) if ldrops else None
+
     # 기저 효과 보정: 연매출 감소 이력이 있으면 '직전 고점 대비' 성장률과 영업이익률 변화도 계산한다.
-    # 바닥에서의 반등은 전년 대비로 보면 과장되므로, 점수(S1·S6·S7)는 둘 중 낮은 값을 쓴다 (screen.score)
+    # 고점은 긴 이력(최대 5개 회계연도)에서 찾는다. R 차선의 성장 대비 밸류는 이 값으로 정규화한다 (screen.apply_valuation)
     m["rev_growth_vs_peak"] = m["opm_change_vs_peak"] = None
-    ann_rev = series.get("annual_revenue") or []
-    if drops and rev is not None and ann_rev:
+    ann_rev = long_rev or (series.get("annual_revenue") or [])
+    if (drops or ldrops) and rev is not None and ann_rev:
         peak_end, peak = max(ann_rev, key=lambda x: x[1])
         years = (dt.date.fromisoformat(m["period_end"]) - dt.date.fromisoformat(peak_end)).days / 365.25
         if peak and peak > 0 and years >= 0.5 and rev > 0:
             m["rev_growth_vs_peak"] = (rev / peak) ** (1 / years) - 1
-            pk_op = dict(series.get("annual_op_income") or []).get(peak_end)
+            pk_op = dict(series.get("annual_op_income_long") or []).get(peak_end)
+            if pk_op is None:
+                pk_op = dict(series.get("annual_op_income") or []).get(peak_end)
             if pk_op is not None and m["opm"] is not None:
                 m["opm_change_vs_peak"] = m["opm"] - pk_op / peak
+
+    # 이익의 질: 영업현금흐름 / 순이익 (TTM). 매출채권·재고가 쌓이며 이익만 늘면 낮아진다 (2026-12-04)
+    m["ocf_ttm"] = ocf
+    ni = m["net_income_ttm"]
+    m["cash_conversion"] = (ocf / ni) if (ocf is not None and ni is not None and ni > 0) else None
 
     m["profitable"] = op is not None and op > 0
     if m["profitable"] and m["ebitda_ttm"] and m["ebitda_ttm"] > 0 and m["net_debt"] is not None:

@@ -12,14 +12,15 @@ RESULT_COLS = [
     "accel", "gpm", "ind_gpm_median", "opm", "opm_change", "fcf_margin", "fcf_yield", "dilution",
     "net_debt_ebitda", "runway_months", "rule_of_40", "short_pct_float", "price", "range_pos", "ma200_gap",
     "entry_tags", "period_end", "latest_filed", "ind_group", "sic",
-    "S1", "S2", "S3", "S5", "S6", "S7", "S8", "S9", "S10", "S12", "S13", "S18s",
-    "base_lane", "rev_max_decline", "rev_growth_vs_peak", "opm_change_vs_peak",
+    "S1", "S2", "S3", "S5", "S6", "S7", "S8", "S9", "S10", "S12", "S13", "S18s", "SQ",
+    "base_lane", "rev_max_decline", "rev_max_decline_long", "rev_growth_vs_peak", "opm_change_vs_peak",
+    "cash_conversion", "split_factor", "cap_fix",
 ]
 SNAPSHOT_COLS = [
     "ticker", "cik", "name", "exchange", "sic", "country", "mkt_cap", "price", "adv20", "revenue_ttm",
     "rev_growth", "q_yoy", "accel", "gpm", "gpm_prev", "gp_growth", "opm", "opm_change", "fcf_ttm",
     "fcf_margin", "fcf_yield", "dilution", "net_debt", "net_debt_ebitda", "runway_months", "op_asset_growth",
-    "gp_to_assets", "rev_max_decline", "period_end", "latest_filed", "fcf_yield_pct", "pass", "lane", "auto_score", "fail",
+    "gp_to_assets", "rev_max_decline", "rev_max_decline_long", "cash_conversion", "period_end", "latest_filed", "fcf_yield_pct", "pass", "lane", "auto_score", "fail",
     "criteria_version",
 ]
 # 재무에서 나오는 지표 (같은 분기인데 이 값이 바뀌면 정정 공시)
@@ -410,8 +411,8 @@ def render(day, prev_day, passed, new, exits, holdings, all_today, stats, watch=
         n_r = len(passed_r)
         parts.append(f"<h2 {H2}>R 차선 (사이클 반등) 상위 {min(M_.R_TOP_N, n_r)} / {n_r}</h2>")
         parts.append(f"<p style='margin:2px 0;font-size:11px;color:#666'>G·C·T 중 하나를 통과했지만 최근 10-K 연간 매출이 한 해라도 "
-                     f"{M_.REV_DECLINE_TAG:.0%} 넘게 줄었던 종목. 지금의 성장·마진 개선이 바닥에서의 반등(기저 효과)일 수 있어 위 순위와 섞지 않음. "
-                     f"차선 칸은 원래 통과한 차선. 진입 참고의 '직전 고점 대비'는 최근 10-K 중 매출이 가장 컸던 해와 비교한 연환산 매출 성장과 영업이익률 변화, "
+                     f"{M_.REV_DECLINE_TAG:.0%} 넘게, 또는 최근 {M_.REV_HISTORY_YEARS}개 회계연도 중 한 해라도 {M_.REV_DECLINE_LONG_TAG:.0%} 넘게 줄었던 종목. 지금의 성장·마진 개선이 바닥에서의 반등(기저 효과)일 수 있어 위 순위와 섞지 않음. "
+                     f"차선 칸은 원래 통과한 차선. 성장 대비 밸류는 YoY 대신 직전 고점 대비 성장률로 계산하고, 고점을 아직 회복하지 못했으면 판단을 보류함. 진입 참고의 '직전 고점 대비'는 최근 {M_.REV_HISTORY_YEARS}개 회계연도 중 매출이 가장 컸던 해와 비교한 연환산 매출 성장과 영업이익률 변화, "
                      f"PER 칸의 정상화 PER(10년 평균 순이익 기준)도 함께 볼 것.</p>")
         if passed_r:
             parts.append(_table(CAND_HEAD, _cand_rows(passed_r[:M_.R_TOP_N], holdings)))
