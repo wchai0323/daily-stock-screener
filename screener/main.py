@@ -119,6 +119,8 @@ def main():
             store.save_state(state)
 
     # 3) 지표 계산
+    # 본사 주소로 안 잡히는 중국 연관 종목(중국 매출·고객·생산 의존): 수동 목록 (2026-12-04)
+    china_us = {t.upper() for t in store.load_holdings("china_linked_us.txt")}
     companies = []
     for cik in targets:
         obj = store.load_company(cik)
@@ -132,7 +134,8 @@ def main():
              "name": meta.get("name") or comp.get("name") or tick[cik].get("name"),
              "sic": meta.get("sic"), "country": meta.get("country"),
              "sector": sectors.sector_of(meta.get("sic")), "industry": sectors.industry_of(meta.get("sic_desc")),
-             "shares_out": facts.shares_outstanding(comp), "latest_filed": facts.latest_filed(comp)}
+             "shares_out": facts.shares_outstanding(comp), "latest_filed": facts.latest_filed(comp),
+             "china_manual": tick[cik]["ticker"].upper() in china_us}
         c.update(m)
         companies.append(c)
     log(f"지표 계산 완료 {len(companies):,}개")
@@ -143,6 +146,7 @@ def main():
            and not screen._excluded_sic(c.get("sic")) and c.get("country") not in C.CHINA_LOCATION_CODES]
     log(f"주가 다운로드 {len(pre):,}개")
     px = prices.fetch_prices([c["ticker"] for c in pre])
+    price_splits = list(prices.LAST_DIAG.get("with_splits") or [])
     for c in companies:
         p = px.get(c["ticker"])
         if p:
@@ -162,26 +166,55 @@ def main():
     # 6) 밸류에이션
     # 순이익 태그가 없던 옛 캐시(v1)는 통과 종목만 이번에 다시 받는다 (나머지는 45일 주기 갱신 때 자연 교체)
     upgraded = 0
-    for c in passed:
-        obj = store.load_company(c["cik"])
-        if obj and (obj["compact"].get("version") or 1) < facts.COMPACT_VERSION:
-            try:
-                obj = refresh_company(client, c["cik"], obj, today)
-                store.save_company(c["cik"], obj)
-                fetched[str(c["cik"])] = today.isoformat()
-                upgraded += 1
-            except Exception as e:  # noqa: BLE001
-                log(f"  CIK {c['cik']} 순이익 보강 실패: {e}")
-        m2 = metrics.compute(facts.build_series(obj["compact"])) if obj else None
-        c["net_income_ttm"] = (m2 or {}).get("net_income_ttm")
-        annual = normalized.annual_net_income_sec(obj["compact"]) if obj else {}
-        c["pe_norm"], c["pe_norm_years"], c["ni_norm_avg"] = normalized.compute(c.get("mkt_cap"), annual)
+
+    def enrich(rows):
+        nonlocal upgraded
+        for c in rows:
+            obj = store.load_company(c["cik"])
+            if obj and (obj["compact"].get("version") or 1) < facts.COMPACT_VERSION:
+                try:
+                    obj = refresh_company(client, c["cik"], obj, today)
+                    store.save_company(c["cik"], obj)
+                    fetched[str(c["cik"])] = today.isoformat()
+                    upgraded += 1
+                except Exception as e:  # noqa: BLE001
+                    log(f"  CIK {c['cik']} 순이익 보강 실패: {e}")
+            m2 = metrics.compute(facts.build_series(obj["compact"])) if obj else None
+            c["net_income_ttm"] = (m2 or {}).get("net_income_ttm")
+            annual = normalized.annual_net_income_sec(obj["compact"]) if obj else {}
+            c["pe_norm"], c["pe_norm_years"], c["ni_norm_avg"] = normalized.compute(c.get("mkt_cap"), annual)
+
+    enrich(passed)
     if upgraded:
         log(f"순이익 보강 {upgraded}개")
 
     # TTM PER·PSR은 SEC 재무로 직접 계산 (항상 채워짐). Forward PER·PEG·공매도는 Yahoo (막히면 빈칸)
     qi, yahoo_diag = prices.fetch_quote_info([c["ticker"] for c in passed])
     log(f"Yahoo 조회: {yahoo_diag}")
+
+    # 시총 교차검증 (2026-12-04): 분할 이력을 못 받아 SEC 주식 수가 분할 전 값이면 Yahoo 주식 수로 시총을 다시 잡고
+    # 1층을 다시 돌린다 (SNDK: 11/20 8:1 분할 뒤 시총 $12~16B로 계산돼 G 차선 2위, 실제 $100B+)
+    cap_fixes = []
+    for c in passed:
+        y = qi.get(c["ticker"]) or {}
+        c["shares_out_yahoo"] = y.get("shares_out_yahoo")
+        r = screen.yahoo_share_ratio(c)
+        if r:
+            old = c["mkt_cap"]
+            c["mkt_cap"] = c["price"] * c["shares_out_yahoo"]
+            c["cap_fix"] = r
+            cap_fixes.append(f"{c['ticker']} {screen.M.fmt_money(old)}→{screen.M.fmt_money(c['mkt_cap'])} (×{r:.2f})")
+    if cap_fixes:
+        log(f"시총 교차검증 보정 {len(cap_fixes)}개: {cap_fixes}")
+        print(f"::warning title=시총 교차검증 보정::{'; '.join(cap_fixes)}", flush=True)
+        universe = screen.run(companies)
+        new_passed = [c for c in universe if c["pass"]]
+        enrich([c for c in new_passed if "pe_norm" not in c])
+        for c in new_passed:
+            if c.get("ni_norm_avg") and c["ni_norm_avg"] > 0 and c.get("mkt_cap"):
+                c["pe_norm"] = c["mkt_cap"] / c["ni_norm_avg"]
+        log(f"시총 보정 후 1층 통과 {len(passed)} → {len(new_passed)}")
+        passed = new_passed
     for c in passed:
         y = qi.get(c["ticker"]) or prices.parse_info({})
         for k in ("pe_fwd", "peg", "short_pct_float"):
@@ -255,6 +288,8 @@ def main():
         "date": today.isoformat(), "mail": mail_status,
         "yahoo": yahoo_diag,
         "sec_requests": client.request_count,
+        "cap_fixes": cap_fixes,
+        "price_splits": price_splits,
     }
     store.save_run_summary(summary)
     log(f"완료 (SEC 요청 {client.request_count:,}건, 메일 {mail_status})")

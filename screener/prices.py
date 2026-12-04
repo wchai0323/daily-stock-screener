@@ -71,6 +71,8 @@ def fetch_prices(tickers, chunk_size=150, pause=1.0):
         time.sleep(pause)
     diag["received"] = len(out)
     diag["sample_received"] = sorted(out)[:5]
+    # 분할 이력이 실제로 들어오는지 실행 요약으로 확인 (2026-12-04: SNDK 분할 보정이 작동하지 않은 원인 추적)
+    diag["with_splits"] = sorted(f"{t}:{d}x{r:g}" for t, v in out.items() for d, r in (v.get("splits") or []))[:30]
     LAST_DIAG.clear()
     LAST_DIAG.update(diag)
     return out
@@ -97,13 +99,15 @@ def parse_info(info):
         "peg": peg,
         "sector": info.get("sector") or None,
         "industry": info.get("industry") or None,
+        # 시총 교차검증용 (2026-12-04): SEC 주식 수에 분할이 빠졌는지 확인 (screen.yahoo_share_ratio)
+        "shares_out_yahoo": _num(info.get("sharesOutstanding")),
     }
 
 
 QS_URL = "https://query2.finance.yahoo.com/v10/finance/quoteSummary/{t}"
 QUOTE_URL = "https://query1.finance.yahoo.com/v7/finance/quote"
 QS_MODULES = "assetProfile,summaryDetail,defaultKeyStatistics,financialData"
-FIELDS = ("short_pct_float", "pe_ttm", "pe_fwd", "peg", "sector", "industry")
+FIELDS = ("short_pct_float", "pe_ttm", "pe_fwd", "peg", "sector", "industry", "shares_out_yahoo")
 
 
 def _raw(v):

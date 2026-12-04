@@ -30,6 +30,8 @@ def _us_universe_extra(c):
         r.append("금융·REIT·SPAC 업종")
     if c.get("country") in US_C.CHINA_LOCATION_CODES:
         r.append("H7 중국 연관(본사 주소)")
+    if c.get("china_manual"):
+        r.append("H7 중국 연관(수동 목록)")
     return r
 
 

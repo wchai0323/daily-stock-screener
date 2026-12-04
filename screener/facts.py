@@ -5,6 +5,8 @@ SEC 원본은 기업당 수 MB라서, 필요한 태그만 남긴 '압축본'을 
 """
 import datetime as dt
 
+from . import config as _C
+
 # 개념별 후보 태그 (앞쪽이 우선). 'max'는 같은 기간에 여러 태그가 있으면 최댓값 사용.
 COMPACT_VERSION = 2   # 2: 순이익(net_income) 태그 추가
 
@@ -292,6 +294,29 @@ def annual_revenue(compacted):
     return annual_values(compacted, "revenue")
 
 
+def annual_values_long(compacted, concept="revenue", years=None):
+    """여러 10-K에 걸친 연간 값 [(종료일, 값)...] — 회계연도별 가장 최근 공시값, 최근 years개 연도.
+
+    annual_values(최근 10-K 한 건, 보통 3개 연도)는 사이클 바닥이 3년보다 앞에 있으면 놓친다
+    (예: KLIC FY2023 매출 -50.6%는 FY2026 10-K에 실리지 않음). 공시가 달라 중단사업 재작성 전후 값이
+    섞일 수 있으므로, 이 값으로 판정할 때는 더 큰 감소 기준(config.REV_DECLINE_LONG_TAG)을 쓴다.
+    """
+    tags, how = DURATION_CONCEPTS[concept]
+    hist = _combined_history(compacted, tags, how)
+    best = {}
+    for (s, e), lst in hist.items():
+        if not 350 <= _days(s, e) <= 380 or not lst:
+            continue
+        f, v = max(lst, key=lambda x: x[0] or "")
+        if e not in best or (f or "") >= best[e][1]:
+            best[e] = (v, f or "")
+    # 회계연도 변경 등으로 종료일이 몇 주 차이로 겹치면 같은 연도로 보고 최근 것만
+    by_year = {}
+    for e in sorted(best):
+        by_year[e[:4]] = (e, best[e][0])
+    return sorted(by_year.values())[-(years or _C.REV_HISTORY_YEARS):]
+
+
 def annual_latest_filed(compacted):
     tags, how = DURATION_CONCEPTS["revenue"]
     fs = [f for k, lst in _combined_history(compacted, tags, how).items() if 350 <= _days(*k) <= 380 for f, _ in lst]
@@ -311,7 +336,9 @@ def build_series(compacted):
     ends = [e for e, _ in spine]
 
     series = {"end": ends, "revenue": [v for _, v in spine], "annual_revenue": annual_revenue(compacted),
-              "annual_op_income": annual_values(compacted, "op_income", annual_latest_filed(compacted))}
+              "annual_op_income": annual_values(compacted, "op_income", annual_latest_filed(compacted)),
+              "annual_revenue_long": annual_values_long(compacted, "revenue"),
+              "annual_op_income_long": annual_values_long(compacted, "op_income")}
     for name in ["cogs", "gross_profit", "op_income", "ocf", "capex", "da", "net_income"]:
         qm = quarterize(dur[name])
         # 매출이 기준 불일치로 빠진 분기는 다른 항목도 같은 이유로 틀리므로 비운다

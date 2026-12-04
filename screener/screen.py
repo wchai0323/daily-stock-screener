@@ -239,18 +239,30 @@ def split_factor(splits, as_of):
     return f
 
 
+def yahoo_share_ratio(c, lo=0.55, hi=1.8):
+    """Yahoo 발행주식수 ÷ 시총 계산에 쓴 SEC 주식 수(분할 보정 후). 1.8배 초과 또는 0.55배 미만이면 그 배율, 아니면 None.
+    분할 이력을 못 받아 split_factor가 1로 남은 경우(2026-11 SNDK 8:1)를 잡는 두 번째 안전장치.
+    자사주·희석으로 생기는 몇십 % 차이는 무시한다."""
+    ys, price, cap = c.get("shares_out_yahoo"), c.get("price"), c.get("mkt_cap")
+    if not ys or not price or not cap:
+        return None
+    r = ys / (cap / price)
+    return r if (r > hi or r < lo) else None
+
+
 def is_cyclical(c):
     return M.is_cyclical(c)
 
 
-def valuation(c, lane="G"):
+def valuation(c, lane="G", growth=None):
     """성장 대비 밸류에이션 배수. 반환 (값, 근거). 낮을수록 싸다. 계산 불가면 (None, None).
 
     G: EV/매출총이익 ÷ 매출성장률(%). 매출총이익 미공시면 EV/영업이익 ÷ 성장률(%)
     C: EV/FCF ÷ 매출성장률(%)
     성장률은 VAL_GROWTH_CAP(100%)에서 자른다. EV가 음수(순현금 > 시총)면 음수가 나오며 '매우 쌈'으로 본다.
+    growth를 주면 rev_growth 대신 그 값을 쓴다 (R 차선의 직전 고점 기준 정규화).
     """
-    ev, rg, rev = c.get("ev"), c.get("rev_growth"), c.get("revenue_ttm")
+    ev, rg, rev = c.get("ev"), (c.get("rev_growth") if growth is None else growth), c.get("revenue_ttm")
     if ev is None or rg is None or rg <= 0:
         return None, None
     g = min(rg, M.VAL_GROWTH_CAP) * 100
@@ -287,18 +299,56 @@ def base_lane(c):
     return c.get("base_lane") or c.get("lane") or "G"
 
 
+def rev_decline_flag(c):
+    """연매출 감소 이력: 최근 10-K 3개 연도 중 REV_DECLINE_TAG(10%) 이상 감소,
+    또는 최대 5개 회계연도 이력 중 REV_DECLINE_LONG_TAG(25%) 이상 감소 (2026-12-04)."""
+    if (c.get("rev_max_decline") or 0) >= M.REV_DECLINE_TAG:
+        return True
+    lim = getattr(M, "REV_DECLINE_LONG_TAG", None)
+    return lim is not None and (c.get("rev_max_decline_long") or 0) >= lim
+
+
 def r_lane(c):
-    """R 차선(반등): 1층을 통과했지만 최근 10-K 연간 매출이 한 해라도 REV_DECLINE_TAG 이상 줄었던 종목 (미국만).
+    """R 차선(반등): 1층을 통과했지만 연매출 감소 이력이 있는 종목 (미국만, rev_decline_flag).
     지금의 성장·마진 개선이 바닥에서의 반등(기저 효과)일 수 있어 G·C·T 순위와 섞지 않고 따로 본다."""
-    return bool(getattr(M, "R_LANE_ENABLED", False)) and (c.get("rev_max_decline") or 0) >= M.REV_DECLINE_TAG
+    return bool(getattr(M, "R_LANE_ENABLED", False)) and rev_decline_flag(c)
+
+
+def _r_growth(c):
+    """R 차선 밸류용 성장률: min(YoY, 직전 고점 대비 연 성장률). 고점 대비 값이 없으면 YoY."""
+    rg, vp = c.get("rev_growth"), c.get("rev_growth_vs_peak")
+    if rg is None or vp is None:
+        return rg
+    return min(rg, vp)
 
 
 def apply_valuation(c):
-    """차선이 정해진 통과 종목에 밸류 값·근거·태그를 붙인다."""
+    """차선이 정해진 통과 종목에 밸류 값·근거·태그를 붙인다.
+    R 차선은 바닥 대비 YoY가 과장되므로 직전 고점 기준 성장률로 나눈다. 고점 미회복이면 판단 보류 (2026-12-04)."""
     lane = base_lane(c)
-    v, basis = valuation(c, lane)
+    c["val_below_peak"] = False
+    if c.get("lane") == "R":
+        g = _r_growth(c)
+        if g is not None and g <= 0 and c.get("rev_growth_vs_peak") is not None:
+            c["val_ratio"], c["val_basis"], c["val_tag"] = None, "직전 고점 미회복", None
+            c["val_below_peak"] = True
+            return c
+        v, basis = valuation(c, lane, growth=g)
+        if basis and c.get("rev_growth_vs_peak") is not None and g != c.get("rev_growth"):
+            basis += "(고점 기준 성장)"
+    else:
+        v, basis = valuation(c, lane)
     c["val_ratio"], c["val_basis"], c["val_tag"] = v, basis, valuation_tag(v, lane)
     return c
+
+
+def cash_conversion_score(c):
+    """SQ 이익의 질 감점: TTM 영업현금흐름/순이익이 낮으면 감점 (흑자 기업만, 미국). 0 또는 음수."""
+    bands = getattr(M, "CASH_CONV_BANDS", None)
+    cc = c.get("cash_conversion")
+    if not bands or cc is None:
+        return 0
+    return next((pts for hi, pts in bands if cc < hi), 0)
 
 
 def _lane(c):
@@ -407,6 +457,8 @@ def score(passed):
             s["S12"] = next((pts for hi, pts in bands if v < hi), 0)
         cap = c.get("mkt_cap") or 0
         s["S13"] = next((pts for lim, pts in M.CAP_BANDS if cap < lim), getattr(M, "CAP_FLOOR", 1))
+        if getattr(M, "CASH_CONV_BANDS", None):
+            s["SQ"] = cash_conversion_score(c)
         if M.USE_SHORT:
             si = c.get("short_pct_float")
             s["S18s"] = 0 if si is None else (3 if si < 0.05 else 1 if si < 0.10 else 0)
@@ -472,13 +524,21 @@ def entry_tags(c):
             tags.append("부채 주의")
     if c.get("gpm") is None:
         tags.append("매출총이익률 미공시")
-    # 최근 10-K 연간 매출이 한 해라도 10% 넘게 줄었으면 표시 (미국은 이 종목들이 R 차선)
+    # 연매출 감소 이력 (최근 10-K 10%+ 또는 5개 회계연도 이력 25%+). 미국은 이 종목들이 R 차선
     lim = getattr(M, "REV_DECLINE_TAG", None)
-    if lim is not None and (c.get("rev_max_decline") or 0) >= lim:
-        tags.append(f"연매출 감소 이력 (최대 -{c['rev_max_decline']:.0%})")
+    if lim is not None and rev_decline_flag(c):
+        worst = max(c.get("rev_max_decline") or 0, c.get("rev_max_decline_long") or 0)
+        tags.append(f"연매출 감소 이력 (최대 -{worst:.0%})")
         gp, op = c.get("rev_growth_vs_peak"), c.get("opm_change_vs_peak")
         if gp is not None:
             tags.append(f"직전 고점 대비 매출 연 {gp:+.0%}" + ("" if op is None else f", 영업이익률 {op * 100:+.1f}%p"))
+    if c.get("cap_fix"):
+        tags.append(f"시총 보정 (Yahoo 주식 수, ×{c['cap_fix']:.1f})")
+    if c.get("val_below_peak"):
+        tags.append("직전 고점 미회복 (성장 대비 밸류 보류)")
+    cc = c.get("cash_conversion")
+    if getattr(M, "CASH_CONV_TAG", None) is not None and cc is not None and cc < M.CASH_CONV_TAG:
+        tags.append(f"현금전환 부족 (영업현금흐름/순이익 {cc:.2f})")
     p, hi, lo, ma = c.get("price"), c.get("hi52"), c.get("lo52"), c.get("ma200")
     if p and hi and lo and hi > lo:
         c["range_pos"] = (p - lo) / (hi - lo)

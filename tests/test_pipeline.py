@@ -3,7 +3,7 @@ import datetime as dt
 
 import pytest
 
-from screener import facts, metrics, screen, report, sec
+from screener import facts, metrics, screen, report, sec, store, prices
 
 
 def _qdates(n, last_end=dt.date(2026, 6, 30)):
@@ -163,7 +163,9 @@ def test_r_lane_for_rebounds():
     assert small["pass"] and big["pass"]
     assert small["lane"] == "G" and big["lane"] == "R" and big["base_lane"] == "G"
     screen.score([small, big])
-    assert big["auto_score"] == small["auto_score"]   # 감점 없음, 따로 순위만
+    # 감점 없음, 따로 순위만. 단 R 차선 밸류(S12)는 직전 고점 대비 성장률(+5%)로 계산 (2026-12-04)
+    assert {k: v for k, v in big["scores"].items() if k != "S12"} == {k: v for k, v in small["scores"].items() if k != "S12"}
+    assert "고점 기준 성장" in big["val_basis"]
     assert not any(t.startswith("연매출 감소 이력") for t in screen.entry_tags(small))
     tags = screen.entry_tags(big)
     assert "연매출 감소 이력 (최대 -26%)" in tags
@@ -176,8 +178,8 @@ def test_r_lane_for_rebounds():
 
 def test_vs_peak_metrics():
     s = facts.build_series(facts.compact(make_facts(REV)))   # 마지막 분기 2026-06-30, TTM = 사분기 합
-    s["annual_revenue"] = [("2024-12-31", 600e6), ("2025-12-31", 400e6)]
-    s["annual_op_income"] = [("2024-12-31", 90e6), ("2025-12-31", 10e6)]
+    s["annual_revenue"] = s["annual_revenue_long"] = [("2024-12-31", 600e6), ("2025-12-31", 400e6)]
+    s["annual_op_income"] = s["annual_op_income_long"] = [("2024-12-31", 90e6), ("2025-12-31", 10e6)]
     m = metrics.compute(s)
     years = (dt.date(2026, 6, 30) - dt.date(2024, 12, 31)).days / 365.25
     assert m["rev_growth_vs_peak"] == pytest.approx((sum(REV[-4:]) / 600e6) ** (1 / years) - 1)
@@ -350,10 +352,11 @@ def test_parse_yahoo_raw_responses():
     qs = {"quoteSummary": {"result": [{
         "assetProfile": {"sector": "Technology", "industry": "Semiconductors"},
         "summaryDetail": {"trailingPE": {"raw": 31.2, "fmt": "31.20"}, "forwardPE": {"raw": 20.5}},
-        "defaultKeyStatistics": {"pegRatio": {"raw": 1.3}, "shortPercentOfFloat": {"raw": 0.04}}}]}}
+        "defaultKeyStatistics": {"pegRatio": {"raw": 1.3}, "shortPercentOfFloat": {"raw": 0.04},
+                                 "sharesOutstanding": {"raw": 1.5e8}}}]}}
     v = prices.parse_info(prices.parse_quote_summary(qs))
     assert v == {"short_pct_float": 0.04, "pe_ttm": 31.2, "pe_fwd": 20.5, "peg": 1.3,
-                 "sector": "Technology", "industry": "Semiconductors"}
+                 "sector": "Technology", "industry": "Semiconductors", "shares_out_yahoo": 1.5e8}
     batch = {"quoteResponse": {"result": [{"symbol": "AAA", "trailingPE": 15.0, "forwardPE": 12.0}]}}
     assert prices.parse_info(prices.parse_quote_batch(batch)["AAA"])["pe_fwd"] == 12.0
 
@@ -522,3 +525,65 @@ def test_market_date_and_duplicate_guard(tmp_path, monkeypatch):
     assert store.market_date(dt.datetime(2026, 11, 16, 3, 0), 9) == dt.date(2026, 11, 13)
     (tmp_path / "last_run.json").write_text(json.dumps({"date": "2026-11-11", "mail": "sent"}))
     assert store.already_sent(dt.date(2026, 11, 11)) and not store.already_sent(dt.date(2026, 11, 12))
+
+
+def test_long_history_decline_moves_to_r_and_withholds_valuation():
+    """최근 10-K 3개 연도엔 감소가 작아도(KLIC FY24 -5%·FY25 -7%) 7년 이력에 25%+ 감소(FY23 -51%)가 있으면 R 차선.
+    직전 고점을 회복하지 못했으면 성장 대비 밸류를 보류하고 S12는 S12_MISSING (2026-12-04)."""
+    s = facts.build_series(facts.compact(make_facts(REV)))
+    s["annual_revenue"] = [("2023-12-31", 706e6), ("2024-12-31", 654e6), ("2025-12-31", 1183e6)]
+    s["annual_revenue_long"] = [("2020-12-31", 1518e6), ("2021-12-31", 1504e6), ("2022-12-31", 742e6)] + s["annual_revenue"]
+    s["annual_op_income_long"] = [("2020-12-31", 400e6)]
+    m = metrics.compute(s)
+    assert m["rev_max_decline"] == pytest.approx(1 - 654 / 706)
+    assert m["rev_max_decline_long"] == pytest.approx(1 - 742 / 1504)
+    assert m["rev_growth_vs_peak"] < 0   # TTM(REV 최근 4분기)이 2020 고점 $1.518B보다 작음
+    c = _company("CYC", make_facts(REV, gpm=0.6))
+    c.update({k: m[k] for k in ("rev_max_decline", "rev_max_decline_long", "rev_growth_vs_peak", "opm_change_vs_peak")})
+    plain = _company("PLN", make_facts(REV, gpm=0.6))
+    rows = [c, plain] + _peers()
+    screen.run(rows)
+    assert c["lane"] == "R" and c["base_lane"] == "G" and plain["lane"] == "G"
+    screen.score([c, plain])
+    tags = screen.entry_tags(c)
+    assert c["val_ratio"] is None and c["val_basis"] == "직전 고점 미회복"
+    assert c["scores"]["S12"] == screen.M.S12_MISSING
+    assert "연매출 감소 이력 (최대 -51%)" in tags and "직전 고점 미회복 (성장 대비 밸류 보류)" in tags
+
+
+def test_cash_conversion_penalty():
+    rows = [_company(f"Q{i}", make_facts(REV, gpm=0.6), cash_conversion=cc) for i, cc in enumerate([0.39, 0.6, 0.9, None])]
+    screen.run(rows + _peers())
+    screen.score(rows)
+    assert [r["scores"]["SQ"] for r in rows] == [-4, -2, 0, 0]
+    assert rows[0]["auto_score"] == rows[2]["auto_score"] - 4
+    assert "현금전환 부족 (영업현금흐름/순이익 0.39)" in screen.entry_tags(rows[0])
+    assert not any(t.startswith("현금전환") for t in screen.entry_tags(rows[2]))
+
+
+def test_china_manual_list_us():
+    assert "KLIC" in store.load_holdings("china_linked_us.txt")
+    c = _company("KLIC", make_facts(REV, gpm=0.6), china_manual=True)
+    assert "H7 중국 연관(수동 목록)" in screen.universe_reasons(c)
+
+
+def test_yahoo_share_ratio_catches_missed_split():
+    """분할 이력을 못 받아 SEC 주식 수가 분할 전 값으로 남은 경우 Yahoo 발행주식수로 잡는다 (SNDK 8:1)."""
+    sndk = {"price": 101.12, "mkt_cap": 101.12 * 154e6, "shares_out_yahoo": 154e6 * 8}
+    assert screen.yahoo_share_ratio(sndk) == pytest.approx(8.0)
+    normal = {"price": 50.0, "mkt_cap": 50.0 * 100e6, "shares_out_yahoo": 97e6}   # 자사주 매입 등 소폭 차이
+    assert screen.yahoo_share_ratio(normal) is None
+    assert screen.yahoo_share_ratio({"price": 50.0, "mkt_cap": 5e9}) is None
+    assert prices.parse_info({"sharesOutstanding": 1.23e9})["shares_out_yahoo"] == 1.23e9
+
+
+def test_cap_fix_moves_large_cap_out_of_g_lane():
+    c = _company("BIG", make_facts(REV, gpm=0.6), cap=13e9)
+    rows = [c] + _peers()
+    screen.run(rows)
+    assert c["pass"] and c["lane"] == "G"
+    c["price"], c["shares_out_yahoo"] = 20.0, 13e9 / 20.0 * 8
+    r = screen.yahoo_share_ratio(c)
+    c["mkt_cap"], c["cap_fix"] = c["price"] * c["shares_out_yahoo"], r
+    screen.run(rows)
+    assert not c["pass"]   # $104B: G·C 상한 $20B, T 상한 $50B 모두 초과
