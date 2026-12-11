@@ -1,10 +1,10 @@
 {
- "run_at_utc": "2026-12-10T06:41:22+00:00",
- "screen_date": "2026-12-10",
+ "run_at_utc": "2026-12-11T01:35:41+00:00",
+ "screen_date": "2026-12-11",
  "dart_corps_with_stock_code": 3945,
- "with_prices": 2590,
- "liquid_candidates": 808,
- "with_8q_financials": 701,
+ "with_prices": 2591,
+ "liquid_candidates": 805,
+ "with_8q_financials": 699,
  "universe": 533,
  "passed": 27,
  "lanes": {
@@ -16,17 +16,17 @@
  "listed_now": 2595,
  "prices": {
   "requested": 2595,
-  "naver_ok": 2590,
+  "naver_ok": 2591,
   "naver_errors": 0,
   "naver_first_error": null,
-  "yahoo_fallback_requested": 5,
+  "yahoo_fallback_requested": 4,
   "yahoo_fallback_ok": 0,
-  "received": 2590
+  "received": 2591
  },
- "dart_calls": 100,
+ "dart_calls": 65,
  "dart_budget_hit": null,
  "mail": "sent",
- "date": "2026-12-10",
+ "date": "2026-12-11",
  "yahoo": {
   "tickers": 27,
   "errors": {},
