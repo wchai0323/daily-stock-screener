@@ -1,51 +1,51 @@
 {
- "run_at_utc": "2026-12-11T01:35:41+00:00",
- "screen_date": "2026-12-11",
+ "run_at_utc": "2026-12-14T06:43:33+00:00",
+ "screen_date": "2026-12-14",
  "dart_corps_with_stock_code": 3945,
- "with_prices": 2591,
- "liquid_candidates": 805,
- "with_8q_financials": 699,
- "universe": 533,
- "passed": 27,
+ "with_prices": 2592,
+ "liquid_candidates": 819,
+ "with_8q_financials": 712,
+ "universe": 543,
+ "passed": 28,
  "lanes": {
   "G": 14,
-  "C": 13
+  "C": 14
  },
- "new": 0,
+ "new": 1,
  "exits": 0,
  "listed_now": 2595,
  "prices": {
   "requested": 2595,
-  "naver_ok": 2591,
+  "naver_ok": 2592,
   "naver_errors": 0,
   "naver_first_error": null,
-  "yahoo_fallback_requested": 4,
+  "yahoo_fallback_requested": 3,
   "yahoo_fallback_ok": 0,
-  "received": 2591
+  "received": 2592
  },
- "dart_calls": 65,
+ "dart_calls": 116,
  "dart_budget_hit": null,
  "mail": "sent",
- "date": "2026-12-11",
+ "date": "2026-12-14",
  "yahoo": {
-  "tickers": 27,
+  "tickers": 28,
   "errors": {},
   "still_missing": [
    "218410.KQ",
    "089890.KQ",
    "030520.KQ",
    "073490.KQ",
-   "098120.KQ",
    "039200.KQ",
+   "098120.KQ",
    "219130.KQ",
    "085910.KQ"
   ],
   "filled_short_pct_float": 0,
   "filled_pe_ttm": 0,
-  "filled_pe_fwd": 13,
-  "filled_peg": 17,
-  "filled_sector": 19,
-  "filled_industry": 19,
-  "filled_shares_out_yahoo": 27
+  "filled_pe_fwd": 14,
+  "filled_peg": 18,
+  "filled_sector": 20,
+  "filled_industry": 20,
+  "filled_shares_out_yahoo": 28
  }
 }
