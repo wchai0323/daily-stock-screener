@@ -1,34 +1,34 @@
 {
- "run_at_utc": "2026-12-14T06:43:33+00:00",
- "screen_date": "2026-12-14",
- "dart_corps_with_stock_code": 3945,
- "with_prices": 2592,
- "liquid_candidates": 819,
- "with_8q_financials": 712,
- "universe": 543,
- "passed": 28,
+ "run_at_utc": "2026-12-15T02:52:35+00:00",
+ "screen_date": "2026-12-15",
+ "dart_corps_with_stock_code": 3946,
+ "with_prices": 2593,
+ "liquid_candidates": 813,
+ "with_8q_financials": 704,
+ "universe": 540,
+ "passed": 27,
  "lanes": {
   "G": 14,
-  "C": 14
+  "C": 13
  },
- "new": 1,
- "exits": 0,
+ "new": 0,
+ "exits": 1,
  "listed_now": 2595,
  "prices": {
   "requested": 2595,
-  "naver_ok": 2592,
+  "naver_ok": 2593,
   "naver_errors": 0,
   "naver_first_error": null,
-  "yahoo_fallback_requested": 3,
+  "yahoo_fallback_requested": 2,
   "yahoo_fallback_ok": 0,
-  "received": 2592
+  "received": 2593
  },
- "dart_calls": 116,
+ "dart_calls": 87,
  "dart_budget_hit": null,
  "mail": "sent",
- "date": "2026-12-14",
+ "date": "2026-12-15",
  "yahoo": {
-  "tickers": 28,
+  "tickers": 27,
   "errors": {},
   "still_missing": [
    "218410.KQ",
@@ -43,9 +43,9 @@
   "filled_short_pct_float": 0,
   "filled_pe_ttm": 0,
   "filled_pe_fwd": 14,
-  "filled_peg": 18,
-  "filled_sector": 20,
-  "filled_industry": 20,
-  "filled_shares_out_yahoo": 28
+  "filled_peg": 17,
+  "filled_sector": 19,
+  "filled_industry": 19,
+  "filled_shares_out_yahoo": 27
  }
 }
