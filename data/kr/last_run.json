@@ -1,17 +1,17 @@
 {
- "run_at_utc": "2026-12-22T06:46:06+00:00",
- "screen_date": "2026-12-22",
+ "run_at_utc": "2026-12-23T06:42:19+00:00",
+ "screen_date": "2026-12-23",
  "dart_corps_with_stock_code": 3947,
  "with_prices": 2595,
- "liquid_candidates": 839,
- "with_8q_financials": 723,
- "universe": 543,
- "passed": 27,
+ "liquid_candidates": 844,
+ "with_8q_financials": 730,
+ "universe": 542,
+ "passed": 26,
  "lanes": {
   "G": 14,
-  "C": 13
+  "C": 12
  },
- "new": 1,
+ "new": 0,
  "exits": 1,
  "listed_now": 2596,
  "prices": {
@@ -23,29 +23,60 @@
   "yahoo_fallback_ok": 0,
   "received": 2595
  },
- "dart_calls": 130,
+ "dart_calls": 100,
  "dart_budget_hit": null,
  "mail": "sent",
- "date": "2026-12-22",
+ "date": "2026-12-23",
  "yahoo": {
-  "tickers": 27,
-  "errors": {},
+  "tickers": 26,
+  "errors": {
+   "v7_quote": {
+    "count": 1,
+    "first": "HTTPError: HTTP Error 401: "
+   },
+   "quoteSummary_pass1": {
+    "count": 26,
+    "first": "HTTPError: HTTP Error 401: "
+   },
+   "quoteSummary_pass2": {
+    "count": 26,
+    "first": "HTTPError: HTTP Error 401: "
+   }
+  },
   "still_missing": [
    "218410.KQ",
+   "052400.KQ",
+   "319660.KQ",
+   "232140.KQ",
    "030520.KQ",
-   "089890.KQ",
+   "089030.KQ",
+   "214450.KQ",
+   "003160.KS",
+   "121600.KQ",
    "073490.KQ",
+   "089890.KQ",
+   "304100.KQ",
+   "263750.KQ",
+   "144960.KQ",
    "039200.KQ",
+   "007340.KS",
    "098120.KQ",
+   "166090.KQ",
+   "020120.KS",
    "219130.KQ",
-   "085910.KQ"
+   "192080.KS",
+   "085910.KQ",
+   "147830.KQ",
+   "382800.KQ",
+   "009450.KS",
+   "419530.KQ"
   ],
   "filled_short_pct_float": 0,
   "filled_pe_ttm": 0,
-  "filled_pe_fwd": 14,
-  "filled_peg": 17,
-  "filled_sector": 19,
-  "filled_industry": 19,
-  "filled_shares_out_yahoo": 27
+  "filled_pe_fwd": 0,
+  "filled_peg": 0,
+  "filled_sector": 0,
+  "filled_industry": 0,
+  "filled_shares_out_yahoo": 0
  }
 }
