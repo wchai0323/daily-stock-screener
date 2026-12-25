@@ -1,6 +1,6 @@
 {
- "run_at_utc": "2026-12-24T06:42:33+00:00",
- "screen_date": "2026-12-24",
+ "run_at_utc": "2026-12-25T06:41:52+00:00",
+ "screen_date": "2026-12-25",
  "dart_corps_with_stock_code": 3947,
  "with_prices": 2595,
  "liquid_candidates": 848,
@@ -11,7 +11,7 @@
   "G": 14,
   "C": 14
  },
- "new": 2,
+ "new": 0,
  "exits": 0,
  "listed_now": 2596,
  "prices": {
@@ -23,10 +23,10 @@
   "yahoo_fallback_ok": 0,
   "received": 2595
  },
- "dart_calls": 99,
+ "dart_calls": 33,
  "dart_budget_hit": null,
  "mail": "sent",
- "date": "2026-12-24",
+ "date": "2026-12-25",
  "yahoo": {
   "tickers": 28,
   "errors": {},
