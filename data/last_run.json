@@ -1,27 +1,27 @@
 {
- "run_at_utc": "2026-12-30T21:24:13+00:00",
- "screen_date": "2026-12-30",
+ "run_at_utc": "2026-12-31T21:23:04+00:00",
+ "screen_date": "2026-12-31",
  "max_companies": null,
- "targets": 5990,
+ "targets": 5992,
  "refreshed": {
-  "new": 1,
-  "recent_filers": 3,
-  "stale": 42
+  "new": 2,
+  "recent_filers": 9,
+  "stale": 0
  },
- "with_financials": 5990,
- "with_prices": 2126,
- "universe": 1369,
- "passed": 97,
+ "with_financials": 5992,
+ "with_prices": 2125,
+ "universe": 1364,
+ "passed": 96,
  "lanes": {
   "G": 10,
-  "C": 16,
+  "C": 15,
   "T": 43,
   "R": 28
  },
  "priority": 8,
- "new": 1,
+ "new": 0,
  "exits": 1,
- "date": "2026-12-30",
+ "date": "2026-12-31",
  "mail": "sent",
  "yahoo": {
   "tickers": 97,
@@ -35,10 +35,10 @@
   "filled_industry": 97,
   "filled_shares_out_yahoo": 97
  },
- "sec_requests": 54,
+ "sec_requests": 18,
  "cap_fixes": [
-  "NRDS $503M→$247M (×0.49)",
-  "FLOC $2.1B→$1.0B (×0.49)"
+  "NRDS $503M→$246M (×0.49)",
+  "FLOC $2.0B→$982M (×0.49)"
  ],
  "price_splits": [
   "ADV:2026-03-27x0.04",
