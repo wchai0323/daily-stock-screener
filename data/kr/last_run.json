@@ -1,10 +1,10 @@
 {
- "run_at_utc": "2026-12-30T06:40:50+00:00",
- "screen_date": "2026-12-30",
+ "run_at_utc": "2026-12-31T06:41:18+00:00",
+ "screen_date": "2026-12-31",
  "dart_corps_with_stock_code": 3948,
  "with_prices": 2595,
- "liquid_candidates": 850,
- "with_8q_financials": 733,
+ "liquid_candidates": 851,
+ "with_8q_financials": 734,
  "universe": 546,
  "passed": 25,
  "lanes": {
@@ -12,7 +12,7 @@
   "C": 12
  },
  "new": 0,
- "exits": 1,
+ "exits": 0,
  "listed_now": 2597,
  "prices": {
   "requested": 2597,
@@ -23,10 +23,10 @@
   "yahoo_fallback_ok": 0,
   "received": 2595
  },
- "dart_calls": 31,
+ "dart_calls": 30,
  "dart_budget_hit": null,
  "mail": "sent",
- "date": "2026-12-30",
+ "date": "2026-12-31",
  "yahoo": {
   "tickers": 25,
   "errors": {},
