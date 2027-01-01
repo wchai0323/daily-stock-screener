@@ -1,16 +1,16 @@
 {
- "run_at_utc": "2026-12-31T21:23:04+00:00",
- "screen_date": "2026-12-31",
+ "run_at_utc": "2027-01-01T21:25:30+00:00",
+ "screen_date": "2027-01-01",
  "max_companies": null,
- "targets": 5992,
+ "targets": 5991,
  "refreshed": {
-  "new": 2,
-  "recent_filers": 9,
-  "stale": 0
+  "new": 0,
+  "recent_filers": 10,
+  "stale": 552
  },
- "with_financials": 5992,
+ "with_financials": 5991,
  "with_prices": 2125,
- "universe": 1364,
+ "universe": 1365,
  "passed": 96,
  "lanes": {
   "G": 10,
@@ -20,8 +20,8 @@
  },
  "priority": 8,
  "new": 0,
- "exits": 1,
- "date": "2026-12-31",
+ "exits": 0,
+ "date": "2027-01-01",
  "mail": "sent",
  "yahoo": {
   "tickers": 97,
@@ -35,7 +35,7 @@
   "filled_industry": 97,
   "filled_shares_out_yahoo": 97
  },
- "sec_requests": 18,
+ "sec_requests": 570,
  "cap_fixes": [
   "NRDS $503M→$246M (×0.49)",
   "FLOC $2.0B→$982M (×0.49)"
