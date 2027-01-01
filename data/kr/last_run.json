@@ -1,6 +1,6 @@
 {
- "run_at_utc": "2026-12-31T06:41:18+00:00",
- "screen_date": "2026-12-31",
+ "run_at_utc": "2027-01-01T06:41:37+00:00",
+ "screen_date": "2027-01-01",
  "dart_corps_with_stock_code": 3948,
  "with_prices": 2595,
  "liquid_candidates": 851,
@@ -23,10 +23,10 @@
   "yahoo_fallback_ok": 0,
   "received": 2595
  },
- "dart_calls": 30,
+ "dart_calls": 24,
  "dart_budget_hit": null,
  "mail": "sent",
- "date": "2026-12-31",
+ "date": "2027-01-01",
  "yahoo": {
   "tickers": 25,
   "errors": {},
